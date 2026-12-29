@@ -1,272 +1,1307 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ja">
+
+<!--
+    カラオケお題ルーレット   |   ソースコードの読み方
+
+    このファイル全体が HTML です。大きく分けて 3 つの仕事があります。
+
+      HTML          画面に何を置くかを決める。ボタン、結果欄、お題リストなど。
+      CSS           色、大きさ、位置を決める。style タグの中に書く。
+      JavaScript    クリックされたときの動きを決める。script タグの中に書く。
+
+    【目次】 Ctrl + F（Mac では Command + F）で「#」から始まる番号を検索できます。
+    この目次に当たったら、もう一度 Enter を押すと本文の見出しに移ります。
+
+      #H01   HTML     ページの基本設定とタブのタイトル
+      #C01   CSS      全体の配色と書体
+      #C06   CSS      黄色い抽選ボタン
+      #C13   CSS      スマホの表示
+      #H02   HTML     画面上部とタイトル
+      #H03   HTML     抽選結果、ボタン、候補数
+      #H04   HTML     カテゴリー欄
+      #H05   HTML     お題リストの編集画面
+      #DATA  データ   初期のお題リスト。ここに 1 行ずつ追加できます。
+      #H06   HTML     確認画面
+      #J01   JS       動作の設定と変数
+      #J02   JS       お題リストを読み取る
+      #J03   JS       ブラウザに保存する・読み戻す
+      #J04   JS       今回の抽選候補を作る
+      #J05   JS       抽選する
+      #J06   JS       お題とボタンの表示を更新する
+      #J07   JS       カテゴリーのチェック欄を作る
+      #J08   JS       編集・確認の小窓を操作する
+      #J09   JS       紙吹雪
+      #J10   JS       ボタンと処理を結び付け、最初の画面を表示する
+
+    【最初に読むなら】
+    「お題を決める」を例に、id="spin" → spinButton.onclick → spin()
+    → getCandidates() → showResult() とたどってみてください。
+    絵を描く SVG は、抽選の仕組みを読むときは飛ばして大丈夫です。
+
+    【コメントの書き方】
+    コメントは人が読むメモです。今読んでいる部分は HTML のコメントです。
+    CSS と JavaScript には、それぞれの書き方でコメントを入れています。
+    見出しの # は検索用の目印です。お題リスト内での使い方はリストの直前にあります。
+-->
+
+<!-- ==================== #H01 HTML 開始 | ページの基本設定 ==================== -->
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#fff9ea">
-<title>カラオケお題ルーレット</title>
-<style>
-:root{--ink:#222036;--cream:#fff9ea;--white:#fffefa;--yellow:#ffda49;--purple:#6547be;--line:#e8e5e1;--coral:#ff6a62;--edge:2.6px solid var(--ink);--pop:4px 5px 0 var(--ink);color:var(--ink);font:16px/1.5 "Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic","Meiryo","Noto Sans CJK JP",sans-serif}
-*{box-sizing:border-box}
-body{margin:0;background:radial-gradient(#e9dfcb 1.05px,transparent 1.25px) 0 0/18px 18px,var(--cream);min-height:100svh}
-button,input,textarea{font:inherit;color:inherit}
-button,label{touch-action:manipulation;cursor:pointer;-webkit-tap-highlight-color:transparent}
-button{background:none;border:0;font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0;transition:background .15s,box-shadow .15s,transform .15s}
-button:disabled{cursor:default}
-[hidden]{display:none!important}
-h1,h2,p{margin:0}
-svg{display:block;flex:none}
-.icon{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
-:focus-visible{outline:3px solid #6750df;outline-offset:4px}
-.shell{width:min(1050px,92%);margin:0 auto;padding:clamp(24px,7vh,82px) 5px 48px}
-header,.head,.base,.opt,nav,.sectionTitle,.actions,.line,.closeBar{display:flex;align-items:center}
-header,.base,.head,.closeBar,.actions{justify-content:space-between}
-header{margin:0 0 28px;gap:12px}
-h1{font-weight:800;letter-spacing:-.05em;font-size:clamp(23px,3vw,33px);-webkit-text-stroke:.4px;line-height:1.2}
-.brand{width:54px;height:54px;overflow:visible;margin-right:12px}
-.sectionTitle{gap:9px}
-h2{font-size:21px;letter-spacing:.02em;line-height:1.35;-webkit-text-stroke:.35px}
-nav{gap:14px}
-.raised{background:var(--white);border:2px solid;border-radius:24px;height:45px;padding:0 19px;box-shadow:2px 3px var(--ink);white-space:nowrap}
-#sound{width:45px;padding:0}
-#sound[aria-pressed=true]{background:#9eebd7}
-main{display:grid;grid-template-columns:minmax(0,1.62fr) minmax(335px,1fr);gap:26px}
-.panel,dialog{background:var(--white);border:var(--edge);border-radius:26px;box-shadow:var(--pop);overflow:hidden;min-width:0}
-.stage,.side{display:flex;flex-direction:column}
-.show{position:relative;isolation:isolate;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;padding:26px 24px 40px;text-align:center;background:#dcd4ff}
-.show:before,.show:after{position:absolute;content:"";inset:0;z-index:-1;pointer-events:none}
-.show:before{background:radial-gradient(ellipse at 50% 39%,#f6f2ff 0%,#f2edff99 32%,transparent 77%),repeating-conic-gradient(from 6deg at 50% 39%,#ffffff47 0deg 10deg,transparent 10deg 20deg)}
-.show:after{background:radial-gradient(#9572d967 1.4px, transparent 1.7px) 0 0 / 8px 8px;mask-image:radial-gradient(ellipse 74% 63% at center,transparent 60%,black)}
-#hero{width:min(100%,480px);height:238px;overflow:visible;flex:none}
-#disc{transform-origin:266px 116px}
-#mic{transform-origin:204px 132px}
-.spinning #disc{animation:turn .65s linear infinite}
-.spinning #mic{animation:rock .27s ease-in-out infinite alternate}
-@keyframes turn{to{transform:rotate(1turn)}}
-@keyframes rock{from{transform:rotate(-8deg)}to{transform:rotate(7deg)}}
-.result{width:100%;min-height:115px;display:grid;align-content:center;justify-items:center;padding:11px 0 20px;gap:9px;overflow-wrap:anywhere;line-break:strict}
-#topic{font-size:clamp(32px,3.6vw,43px);font-weight:800;-webkit-text-stroke:.45px;line-height:1.32;letter-spacing:.015em;text-wrap:balance;white-space:pre-line}
-#topic.medium{font-size:31px}
-#topic.long{font-size:26px}
-#topic small{font-size:.72em;display:block;margin-top:7px;font-weight:700;-webkit-text-stroke:0}
-#category{background:var(--ink);color:white;border-radius:99px;font-weight:700;padding:4px 15px;font-size:14px}
-.hasResult #hero{height:175px}
-.hasResult .result{min-height:178px}
-.win{animation:pop .35s}
-@keyframes pop{0%{transform:scale(.78)}50%{transform:scale(1.06)}100%{transform:scale(1)}}
-#spin{width:min(84%,400px);min-height:76px;border:3px solid var(--ink);background:var(--yellow);border-radius:60px;box-shadow:0 6px 0 var(--ink),inset 0 -6px #ffb732;gap:13px;font-size:26px;font-weight:800;letter-spacing:.05em;-webkit-text-stroke:.25px}
-#spin .icon{width:31px;height:31px;stroke-width:2.5}
-#spin:disabled{background:#efeaf9;box-shadow:0 4px 0 var(--ink);color:#625b75}
-.base{padding:0 28px;min-height:76px;border-top:var(--edge);gap:8px}
-.pool,.opt{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;white-space:nowrap}
-#count{font:900 26px/1.25 Arial,sans-serif;letter-spacing:-.04em}
-.opt{position:relative;gap:12px;min-height:46px}
-input[type=checkbox]{position:absolute;opacity:0;width:1px;height:1px}
-input:focus-visible+span{outline:3px solid #6950ca;outline-offset:3px}
-.switch{width:47px;height:27px;border:2px solid var(--ink);background:#e5e3e8;border-radius:20px;position:relative;transition:background .18s}
-.switch:after{content:"";position:absolute;top:2px;left:2px;border-radius:50%;background:white;border:2px solid var(--ink);width:15px;height:15px;transition:transform .18s}
-input:checked+.switch{background:#73e3c0}
-input:checked+.switch:after{transform:translateX(20px)}
-.side{padding:22px 24px 24px}
-.head{padding-bottom:14px;border-bottom:2px solid;gap:4px}
-.text{padding:7px 2px;color:#6144ad;font-size:14px;font-weight:800}
-#groups{flex:1;display:flex;flex-direction:column;margin:5px 0 16px}
-.line{position:relative;gap:12px;flex:1;min-height:54px;font-size:16px;font-weight:700;border-bottom:1px solid var(--line)}
-.line:last-child{border:0}
-.badge{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:10px;background:var(--tint);font-size:19px;font-weight:900}
-.badge svg{width:20px;height:20px}
-.name{overflow-wrap:anywhere}
-.total{margin-left:auto;font:700 15px Arial,sans-serif;color:#655f74;padding:0 3px}
-.check{height:23px;width:23px;flex:none;border:2px solid var(--ink);border-radius:7px;background:var(--ink);color:white;display:grid;place-items:center;order:4}
-.check .icon{width:17px;height:17px;stroke-width:3.1}
-input:not(:checked)+.check{background:white;border-color:#9c98ac;color:transparent}
-.line input:not(:checked)~span{opacity:.54}
-#edit{height:49px;border-radius:14px;box-shadow:2px 3px var(--ink);background:#f0ecff}
-#edit .icon{width:19px;height:19px}
-@media(hover:hover){
-.raised:hover,#edit:hover{transform:translate(-1px,-1px);background:#fff1ac;box-shadow:3px 4px var(--ink)}
-#spin:hover:enabled{background:#ffe470;transform:translateY(-2px);box-shadow:0 8px var(--ink),inset 0 -6px #ffb732}
-.line:hover{background:#f8f6ff}
-.text:hover{text-decoration:underline}
-.close:hover{background:#eee9ff}}
-.raised:active,#edit:active,#spin:active:enabled{transform:translateY(3px);box-shadow:none}
-dialog{padding:0;color:inherit;width:min(570px,92%);max-height:88dvh;overscroll-behavior:contain}
-dialog::backdrop{background:#211a3c80;backdrop-filter:blur(3px)}
-body:has(dialog[open]){overflow:hidden}
-.dialog{display:flex;flex-direction:column;max-height:85dvh}
-.closeBar{padding:16px 21px;border-bottom:2px solid var(--ink);background:#e8e1ff;gap:10px;flex:none}
-.close{height:36px;width:36px;border:2px solid;border-radius:50%;background:white}
-.pad{padding:20px 23px;overflow:auto}
-.hint{font-size:14px;color:#534e61;line-height:1.8}
-textarea{display:block;margin:14px 0 6px;resize:vertical;width:100%;border:2px solid;border-radius:12px;background:white;padding:14px;font-size:16px;line-height:1.75;height:38dvh;min-height:104px;overflow-wrap:anywhere}
-.actions{padding:14px 22px 18px;gap:14px;border-top:1px solid var(--line);flex:none}
-.actions .raised{min-width:110px;background:var(--yellow)}
-.actions .danger{color:#aa3143}
-#log{margin:0;list-style:none;padding:0}
-#log li{display:flex;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
-#log li:last-child{border:0}
-#log small{display:block;color:var(--purple);font-size:13px;font-weight:700;margin-bottom:3px}
-.num{font:bold 16px Arial;color:#686177;min-width:30px;text-align:center}
-#empty{text-align:center;margin:26px 0}
-#ask .pad{font-weight:700;font-size:17px}
-#notice{text-align:center;font-size:14px;margin-top:18px}
-.confetti{position:absolute;z-index:3;pointer-events:none;top:25%;left:50%;width:10px;height:15px;border:1px solid var(--ink);animation:fly 1.05s ease-out forwards}
-@keyframes fly{0%{transform:translate(0,0)}55%{opacity:1}100%{transform:translate(var(--x),var(--y)) rotate(480deg);opacity:0}}
-@media(max-width:930px){.shell{width:95%}main{gap:19px}.side{padding:18px}.line{gap:9px}.base{padding:0 18px}#spin{width:90%}.show{padding-inline:16px}}
-@media(max-width:770px){
-.shell{width:min(100%,565px);padding:21px 18px 42px 15px}
-header{margin-bottom:19px;gap:4px}
-.brand{width:37px;height:37px;margin-right:7px}
-h1{font-size:clamp(16px,4.7vw,24px);white-space:nowrap;letter-spacing:-.06em;-webkit-text-stroke:.3px}
-nav{gap:9px}
-nav .raised,#sound{padding:0;width:39px;height:39px}
-nav .icon{width:20px;height:20px}
-#history span{display:none}
-main{grid-template-columns:100%;gap:21px}
-.panel{border-radius:22px}
-.show{padding:16px 14px 27px}
-#hero{height:clamp(150px,44vw,215px)}
-.result{min-height:78px;padding:8px 0 16px}
-.hasResult #hero{height:clamp(96px,27vw,153px)}
-.hasResult .result{min-height:clamp(130px,33vw,150px);gap:7px}
-#topic{font-size:clamp(27px,7.5vw,36px);-webkit-text-stroke:.45px}
-#topic.medium{font-size:24px}
-#topic.long{font-size:21px}
-#category{font-size:13px;padding:3px 12px}
-#spin{width:91%;min-height:62px;font-size:22px;box-shadow:0 5px var(--ink),inset 0 -5px #ffb732}
-#spin .icon{width:26px;height:26px}
-.base{min-height:63px;padding:0 16px}
-.pool,.opt{font-size:14px;gap:6px}
-#count{font-size:23px}.switch{transform:scale(.92)}
-.side{padding:15px 19px 21px}
-h2{font-size:19px}.head{padding-bottom:9px}.line{gap:11px;min-height:51px}
-.closeBar,.actions{padding:12px 15px 14px}.pad{padding:15px}.actions{gap:10px}
-}
-@media(max-width:370px){.brand{width:30px;height:30px}.base{padding:0 10px}.pool,.opt{gap:3px;font-size:13px}nav .raised,#sound{width:34px;height:34px}.line{font-size:15px;gap:7px}.side{padding-inline:13px}}
-@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
-</style>
+    <!-- UTF-8 で保存すると、日本語や記号を正しく表示できます。 -->
+    <meta charset="UTF-8">
+
+    <!-- スマホでは端末の幅に合わせて表示します。 -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#fff9ea">
+
+    <!-- ブラウザのタブに出る名前です。画面内のタイトルは h1 にあります。 -->
+    <title>カラオケお題ルーレット</title>
+
+    <!-- ==================== CSS ここから | 見た目 ==================== -->
+    <style>
+        /*
+            #C01 ページ全体に共通する設定
+
+            CSS のコメントは、このようにスラッシュと星印で囲みます。
+            「どの部品に { 何を: どうする; }」の順で読みます。
+
+              button       すべての button タグに適用
+              .panel       class="panel" が付いた部品に適用
+              #spin        id="spin" が付いた抽選ボタンだけに適用
+              #ffda49      色を指定する値。これは黄色です。
+
+            例えば #spin の font-size: 26px; を 30px にすると文字が大きくなります。
+            小さい画面では後半の @media が一部の設定を上書きします。
+        */
+
+        /* 共通の色と書体。先頭に -- が付く名前は CSS 変数です。var(--yellow) で値を呼び出せます。 */
+        :root {
+            --ink: #222036;  /* 文字と輪郭の色 */
+            --cream: #fff9ea;  /* ページの地色 */
+            --white: #fffefa;  /* カードの背景色 */
+            --yellow: #ffda49;  /* 抽選ボタンの色 */
+            --line: #e8e5e1;
+            --edge: 2.6px solid var(--ink);  /* カードの枠線 */
+            --pop: 4px 5px 0 var(--ink);  /* カードの影 */
+            color: var(--ink);
+            font: 16px/1.5 "Hiragino Maru Gothic ProN", "Hiragino Sans",
+                "Yu Gothic", "Meiryo", "Noto Sans CJK JP", sans-serif;
+        }
+
+        /* 幅に枠線と内側の余白を含めると、画面からのはみ出しを防ぎやすくなります。 */
+        * {
+            box-sizing: border-box;
+        }
+
+        /* ページの背景。小さい円を縦横に並べ、クリーム色の上に水玉を描きます。 */
+        body {
+            margin: 0;
+            background: radial-gradient(#e9dfcb 1.05px, transparent 1.25px) 0 0/18px 18px, var(--cream);
+            min-height: 100svh;
+        }
+
+        button,
+        input,
+        textarea {
+            font: inherit;
+            color: inherit;
+        }
+
+        button,
+        label {
+            touch-action: manipulation;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        button {
+            background: none;
+            border: 0;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 0;
+            transition: background 0.15s, box-shadow 0.15s, transform 0.15s;
+        }
+
+        button:disabled {
+            cursor: default;
+        }
+
+        /* JavaScript が hidden を付けたときは、ほかの表示指定よりも優先して隠します。 */
+        [hidden] {
+            display: none !important;
+        }
+
+        h1,
+        h2,
+        p {
+            margin: 0;
+        }
+
+        svg {
+            display: block;
+            flex: none;
+        }
+
+        .icon-library {
+            position: absolute;
+        }
+
+        .icon {
+            width: 22px;
+            height: 22px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2.1;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        /* キーボードの Tab キーで選択している部品を、紫色の枠で示します。 */
+        :focus-visible {
+            outline: 3px solid #6750df;
+            outline-offset: 4px;
+        }
+
+        /* #C02 画面の幅と上部のタイトル。margin は外側、padding は内側の余白です。 */
+        .lineup {
+            display: flex;
+            align-items: center;
+        }
+
+        .shell {
+            width: min(1050px, 92%);
+            margin: 0 auto;
+            padding: clamp(24px, 7vh, 82px) 5px 48px;
+        }
+
+        /* 複数の部品に同じ指定を適用するときは、対象をカンマで区切ります。 */
+        header,
+        .head,
+        .base,
+        .sectionTitle,
+        .actions,
+        .line,
+        .closeBar {
+            display: flex;
+            align-items: center;
+        }
+
+        header,
+        .head,
+        .closeBar,
+        .actions {
+            justify-content: space-between;
+        }
+
+        header {
+            margin: 0 0 28px;
+            gap: 12px;
+        }
+
+        h1 {
+            font-weight: 800;
+            letter-spacing: -0.05em;
+            font-size: clamp(23px, 3vw, 33px);
+            -webkit-text-stroke: 0.4px;
+            line-height: 1.2;
+        }
+
+        .brand {
+            width: 54px;
+            height: 54px;
+            overflow: visible;
+            margin-right: 12px;
+        }
+
+        .sectionTitle {
+            gap: 9px;
+        }
+
+        h2 {
+            font-size: 21px;
+            letter-spacing: 0.02em;
+            line-height: 1.35;
+            -webkit-text-stroke: 0.35px;
+        }
+
+        /* 編集画面と確認画面にあるボタンの共通デザインです。 */
+        .raised {
+            background: var(--white);
+            border: 2px solid;
+            border-radius: 24px;
+            height: 45px;
+            padding: 0 19px;
+            box-shadow: 2px 3px var(--ink);
+            white-space: nowrap;
+        }
+
+        /* #C03 抽選画面とカテゴリー欄。パソコンでは左右に並べます。 */
+        main {
+            display: grid;
+            grid-template-columns: minmax(0, 1.62fr) minmax(335px, 1fr);
+            gap: 26px;
+        }
+
+        .panel,
+        dialog {
+            background: var(--white);
+            border: var(--edge);
+            border-radius: 26px;
+            box-shadow: var(--pop);
+            overflow: hidden;
+            min-width: 0;
+        }
+
+        .stage,
+        .side {
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* 抽選画面の中では、イラスト、結果、ボタンを縦に並べます。 */
+        .show {
+            position: relative;
+            isolation: isolate;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            padding: 26px 24px 40px;
+            text-align: center;
+            background: #dcd4ff;
+        }
+
+        /* ::before と ::after は HTML に書かずに追加できる装飾です。背景の光と網点に使います。 */
+        .show::before,
+        .show::after {
+            position: absolute;
+            content: "";
+            inset: 0;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        .show::before {
+            background:
+                radial-gradient(ellipse at 50% 39%, #f6f2ff 0%, #f2edff99 32%, transparent 77%),
+                repeating-conic-gradient(from 6deg at 50% 39%, #ffffff47 0deg 10deg, transparent 10deg 20deg);
+        }
+
+        .show::after {
+            background: radial-gradient(#9572d967 1.4px, transparent 1.7px) 0 0 / 8px 8px;
+            mask-image: radial-gradient(ellipse 74% 63% at center, transparent 60%, black);
+        }
+
+        /* #C04 イラストの大きさと動き。抽選中は JavaScript が spinning クラスを付けます。 */
+        #hero {
+            width: min(100%, 480px);
+            height: 238px;
+            overflow: visible;
+            flex: none;
+        }
+
+        #disc {
+            transform-origin: 266px 116px;
+        }
+
+        #mic {
+            transform-origin: 204px 132px;
+        }
+
+        .spinning #disc {
+            animation: turn 0.65s linear infinite;
+        }
+
+        .spinning #mic {
+            animation: rock 0.27s ease-in-out infinite alternate;
+        }
+
+        /* @keyframes で動きの始点や終点を指定します。1turn は 1 回転です。 */
+        @keyframes turn {
+            to {
+                transform: rotate(1turn);
+            }
+        }
+
+        @keyframes rock {
+            from {
+                transform: rotate(-8deg);
+            }
+
+            to {
+                transform: rotate(7deg);
+            }
+        }
+
+        /* #C05 抽選結果の文字。長さに応じて JavaScript が medium または long を付けます。 */
+        .result {
+            width: 100%;
+            min-height: 115px;
+            display: grid;
+            align-content: center;
+            justify-items: center;
+            padding: 11px 0 20px;
+            gap: 9px;
+            overflow-wrap: anywhere;
+            line-break: strict;
+        }
+
+        #topic {
+            font-size: clamp(32px, 3.6vw, 43px);
+            font-weight: 800;
+            -webkit-text-stroke: 0.45px;
+            line-height: 1.32;
+            letter-spacing: 0.015em;
+            text-wrap: balance;
+            white-space: pre-line;
+        }
+
+        #topic.medium {
+            font-size: 31px;
+        }
+
+        #topic.long {
+            font-size: 26px;
+        }
+
+        /* お題の末尾にある括弧内の例は、少し小さくして下の行に表示します。 */
+        #topic small {
+            font-size: 0.72em;
+            display: block;
+            margin-top: 7px;
+            font-weight: 700;
+            -webkit-text-stroke: 0;
+        }
+
+        #category {
+            background: var(--ink);
+            color: white;
+            border-radius: 99px;
+            font-weight: 700;
+            padding: 4px 15px;
+            font-size: 14px;
+        }
+
+        /* 当選したお題の表示スペースを確保するために、絵を小さくします。 */
+        .hasResult #hero {
+            height: 175px;
+        }
+
+        .hasResult .result {
+            min-height: 178px;
+        }
+
+        .win {
+            animation: pop 0.35s;
+        }
+
+        @keyframes pop {
+            0% {
+                transform: scale(0.78);
+            }
+
+            50% {
+                transform: scale(1.06);
+            }
+
+            100% {
+                transform: scale(1);
+            }
+        }
+
+        /* #C06 抽選ボタン。通常時の色は background、文字の大きさは font-size で指定します。 */
+        #spin {
+            width: min(84%, 400px);
+            min-height: 76px;
+            border: 3px solid var(--ink);
+            background: var(--yellow);
+            border-radius: 60px;
+            box-shadow: 0 6px 0 var(--ink), inset 0 -6px #ffb732;
+            gap: 13px;
+            font-size: 26px;
+            font-weight: 800;
+            letter-spacing: 0.05em;
+            -webkit-text-stroke: 0.25px;
+        }
+
+        #spin .icon {
+            width: 31px;
+            height: 31px;
+            stroke-width: 2.5;
+        }
+
+        /* 抽選中と候補が 0 件のときはボタンを無効にし、色を変えます。 */
+        #spin:disabled {
+            background: #efeaf9;
+            box-shadow: 0 4px 0 var(--ink);
+            color: #625b75;
+        }
+
+        /* #C07 抽選対象の件数とカテゴリーのチェック欄 */
+        .base {
+            padding: 0 28px;
+            min-height: 76px;
+            border-top: var(--edge);
+            justify-content: center;
+        }
+
+        .pool {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 15px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        #count {
+            font: 900 26px/1.25 Arial, sans-serif;
+            letter-spacing: -0.04em;
+        }
+
+        /* 本物のチェック欄は透明にします。見た目は直後の span に描き、キーボード操作は残します。 */
+        input[type=checkbox] {
+            position: absolute;
+            opacity: 0;
+            width: 1px;
+            height: 1px;
+        }
+
+        input:focus-visible + span {
+            outline: 3px solid #6950ca;
+            outline-offset: 3px;
+        }
+
+        /* #C08 カテゴリーの一覧と「お題リストを編集」ボタン */
+        .side {
+            padding: 22px 24px 24px;
+        }
+
+        .head {
+            padding-bottom: 14px;
+            border-bottom: 2px solid;
+            gap: 4px;
+        }
+
+        .text {
+            padding: 7px 2px;
+            color: #6144ad;
+            font-size: 14px;
+            font-weight: 800;
+        }
+
+        #groups {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            margin: 5px 0 16px;
+        }
+
+        .line {
+            position: relative;
+            gap: 12px;
+            flex: 1;
+            min-height: 54px;
+            font-size: 16px;
+            font-weight: 700;
+            border-bottom: 1px solid var(--line);
+        }
+
+        .line:last-child {
+            border: 0;
+        }
+
+        /* --tint には JavaScript がカテゴリーごとの色を入れます。 */
+        .badge {
+            display: grid;
+            place-items: center;
+            flex: none;
+            width: 32px;
+            height: 32px;
+            border-radius: 10px;
+            background: var(--tint);
+            font-size: 19px;
+            font-weight: 900;
+        }
+
+        .badge svg {
+            width: 20px;
+            height: 20px;
+        }
+
+        .name {
+            overflow-wrap: anywhere;
+        }
+
+        .total {
+            margin-left: auto;
+            font: 700 15px Arial, sans-serif;
+            color: #655f74;
+            padding: 0 3px;
+        }
+
+        .check {
+            height: 23px;
+            width: 23px;
+            flex: none;
+            border: 2px solid var(--ink);
+            border-radius: 7px;
+            background: var(--ink);
+            color: white;
+            display: grid;
+            place-items: center;
+            order: 4;
+        }
+
+        .check .icon {
+            width: 17px;
+            height: 17px;
+            stroke-width: 3.1;
+        }
+
+        input:not(:checked) + .check {
+            background: white;
+            border-color: #9c98ac;
+            color: transparent;
+        }
+
+        .line input:not(:checked) ~ span {
+            opacity: 0.54;
+        }
+
+        #edit {
+            height: 49px;
+            border-radius: 14px;
+            box-shadow: 2px 3px var(--ink);
+            background: #f0ecff;
+        }
+
+        #edit .icon {
+            width: 19px;
+            height: 19px;
+        }
+
+        /* #C09 ボタンにマウスを重ねたときと、押したときの反応 */
+        @media (hover: hover) {
+            .raised:hover,
+            #edit:hover {
+                transform: translate(-1px, -1px);
+                background: #fff1ac;
+                box-shadow: 3px 4px var(--ink);
+            }
+
+            #spin:hover:enabled {
+                background: #ffe470;
+                transform: translateY(-2px);
+                box-shadow: 0 8px var(--ink), inset 0 -6px #ffb732;
+            }
+
+            .line:hover {
+                background: #f8f6ff;
+            }
+
+            .text:hover {
+                text-decoration: underline;
+            }
+
+            .close:hover {
+                background: #eee9ff;
+            }
+        }
+
+        .raised:active,
+        #edit:active,
+        #spin:active:enabled {
+            transform: translateY(3px);
+            box-shadow: none;
+        }
+
+        /* #C10 編集・確認の小窓。dialog は画面の手前に開く HTML の部品です。 */
+        dialog {
+            padding: 0;
+            color: inherit;
+            width: min(570px, 92%);
+            max-height: 88dvh;
+            overscroll-behavior: contain;
+        }
+
+        dialog::backdrop {
+            background: #211a3c80;
+            backdrop-filter: blur(3px);
+        }
+
+        body:has(dialog[open]) {
+            overflow: hidden;
+        }
+
+        .dialog {
+            display: flex;
+            flex-direction: column;
+            max-height: 85dvh;
+        }
+
+        .closeBar {
+            padding: 16px 21px;
+            border-bottom: 2px solid var(--ink);
+            background: #e8e1ff;
+            gap: 10px;
+            flex: none;
+        }
+
+        .close {
+            height: 36px;
+            width: 36px;
+            border: 2px solid;
+            border-radius: 50%;
+            background: white;
+        }
+
+        .pad {
+            padding: 20px 23px;
+            overflow: auto;
+        }
+
+        .hint {
+            font-size: 14px;
+            color: #534e61;
+            line-height: 1.8;
+        }
+
+        /* リストの入力欄。高さは画面の高さに合わせ、上下に広げられるようにします。 */
+        textarea {
+            display: block;
+            margin: 14px 0 6px;
+            resize: vertical;
+            width: 100%;
+            border: 2px solid;
+            border-radius: 12px;
+            background: white;
+            padding: 14px;
+            font-size: 16px;
+            line-height: 1.75;
+            height: 38dvh;
+            min-height: 104px;
+            overflow-wrap: anywhere;
+        }
+
+        .actions {
+            padding: 14px 22px 18px;
+            gap: 14px;
+            border-top: 1px solid var(--line);
+            flex: none;
+        }
+
+        .actions .raised {
+            min-width: 110px;
+            background: var(--yellow);
+        }
+
+        #ask .pad {
+            font-weight: 700;
+            font-size: 17px;
+        }
+
+        #notice {
+            text-align: center;
+            font-size: 14px;
+            margin-top: 18px;
+        }
+
+        /* #C11 当選時の紙吹雪。移動先の --x と --y は 1 枚ずつ JavaScript で決めます。 */
+        .confetti {
+            position: absolute;
+            z-index: 3;
+            pointer-events: none;
+            top: 25%;
+            left: 50%;
+            width: 10px;
+            height: 15px;
+            border: 1px solid var(--ink);
+            animation: fly 1.05s ease-out forwards;
+        }
+
+        @keyframes fly {
+            0% {
+                transform: translate(0, 0);
+            }
+
+            55% {
+                opacity: 1;
+            }
+
+            100% {
+                transform: translate(var(--x), var(--y)) rotate(480deg);
+                opacity: 0;
+            }
+        }
+
+        /* #C12 画面幅が 930px 以下のときは、左右の余白を縮めます。 */
+        @media (max-width: 930px) {
+            .shell {
+                width: 95%;
+            }
+
+            main {
+                gap: 19px;
+            }
+
+            .side {
+                padding: 18px;
+            }
+
+            .line {
+                gap: 9px;
+            }
+
+            .base {
+                padding: 0 18px;
+            }
+
+            #spin {
+                width: 90%;
+            }
+
+            .show {
+                padding-inline: 16px;
+            }
+        }
+
+        /* #C13 スマホ用。幅が 770px 以下のときだけ、次の指定で上のスタイルを上書きします。 */
+        @media (max-width: 770px) {
+            .shell {
+                width: min(100%, 565px);
+                padding: 21px 18px 42px 15px;
+            }
+
+            header {
+                margin-bottom: 19px;
+                gap: 4px;
+            }
+
+            .brand {
+                width: 37px;
+                height: 37px;
+                margin-right: 7px;
+            }
+
+            h1 {
+                font-size: clamp(16px, 4.7vw, 24px);
+                white-space: nowrap;
+                letter-spacing: -0.06em;
+                -webkit-text-stroke: 0.3px;
+            }
+
+            /* 左右 2 列の配置を 1 列に変え、カテゴリー欄を抽選画面の下に置きます。 */
+            main {
+                grid-template-columns: 100%;
+                gap: 21px;
+            }
+
+            .panel {
+                border-radius: 22px;
+            }
+
+            .show {
+                padding: 16px 14px 27px;
+            }
+
+            #hero {
+                height: clamp(150px, 44vw, 215px);
+            }
+
+            .result {
+                min-height: 78px;
+                padding: 8px 0 16px;
+            }
+
+            .hasResult #hero {
+                height: clamp(96px, 27vw, 153px);
+            }
+
+            .hasResult .result {
+                min-height: clamp(130px, 33vw, 150px);
+                gap: 7px;
+            }
+
+            /* スマホで結果の文字を大きくしたいときは、ここを調整します。 */
+            #topic {
+                font-size: clamp(27px, 7.5vw, 36px);
+                -webkit-text-stroke: 0.45px;
+            }
+
+            #topic.medium {
+                font-size: 24px;
+            }
+
+            #topic.long {
+                font-size: 21px;
+            }
+
+            #category {
+                font-size: 13px;
+                padding: 3px 12px;
+            }
+
+            /* スマホでの抽選ボタンの高さと文字サイズです。 */
+            #spin {
+                width: 91%;
+                min-height: 62px;
+                font-size: 22px;
+                box-shadow: 0 5px var(--ink), inset 0 -5px #ffb732;
+            }
+
+            #spin .icon {
+                width: 26px;
+                height: 26px;
+            }
+
+            .base {
+                min-height: 63px;
+                padding: 0 16px;
+            }
+
+            .pool {
+                font-size: 14px;
+                gap: 6px;
+            }
+
+            #count {
+                font-size: 23px;
+            }
+
+            .side {
+                padding: 15px 19px 21px;
+            }
+
+            h2 {
+                font-size: 19px;
+            }
+
+            .head {
+                padding-bottom: 9px;
+            }
+
+            .line {
+                gap: 11px;
+                min-height: 51px;
+            }
+
+            .closeBar,
+            .actions {
+                padding: 12px 15px 14px;
+            }
+
+            .pad {
+                padding: 15px;
+            }
+
+            .actions {
+                gap: 10px;
+            }
+        }
+
+        /* #C14 幅が 370px 以下の小さい画面でも、ボタンと文字が収まるようにします。 */
+        @media (max-width: 370px) {
+            .brand {
+                width: 30px;
+                height: 30px;
+            }
+
+            .base {
+                padding: 0 10px;
+            }
+
+            .pool {
+                gap: 3px;
+                font-size: 13px;
+            }
+
+            .line {
+                font-size: 15px;
+                gap: 7px;
+            }
+
+            .side {
+                padding-inline: 13px;
+            }
+        }
+
+        /* #C15 端末の設定で動きを減らしている人には、アニメーションを表示しません。 */
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                animation: none !important;
+                transition: none !important;
+            }
+        }
+    </style>
+    <!-- ==================== CSS ここまで ==================== -->
 </head>
+<!-- ==================== #H01 HTML 終了 | ページの基本設定 ==================== -->
+
+<!-- ==================== HTML ここから | 画面の部品 ==================== -->
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
-<defs>
-<symbol id="historyIcon" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2.2 7M3 5v6h6M12 7v5l3 2"/></symbol>
-<symbol id="muted" viewBox="0 0 24 24"><path d="M11 4 5 9H2v6h3l6 5zM16 9l6 6m0-6-6 6"/></symbol>
-<symbol id="loud" viewBox="0 0 24 24"><path d="M11 4 5 9H2v6h3l6 5zM15 8a6 6 0 0 1 0 8M18 4a11 11 0 0 1 0 16"/></symbol>
-<symbol id="shuffle" viewBox="0 0 24 24"><path d="M3 6h2c6 0 8 12 14 12h2m-3-3 3 3-3 3M3 18h2c2 0 3.4-1.6 4.5-3.1M14.4 9.1C16 7 17 6 19 6h2m-3-3 3 3-3 3"/></symbol>
-<symbol id="listGlyph" viewBox="0 0 24 24"><path d="M9 5h12M9 12h12M9 19h12M3 5h1m-1 7h1m-1 7h1" stroke-width="2.6"/></symbol>
-<symbol id="ok" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
-<symbol id="pen" viewBox="0 0 24 24"><path d="M4 16 17 3q1-1 2 0l2 2q1 1 0 2L8 20l-5 1zM14 6l4 4"/></symbol>
-<symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
-<symbol id="voice" viewBox="0 0 24 24"><circle cx="15.5" cy="8" r="5.7"/><path d="m10 7-8 12 3 3 12-8.5M12 4l8 8"/></symbol>
-<symbol id="users" viewBox="0 0 24 24"><circle cx="9" cy="7.5" r="3.5"/><path d="M2 20q0-6 7-6t7 6M16 4q6 3 0 7m2 3q4 1 4 6"/></symbol>
-<symbol id="hash" viewBox="0 0 24 24"><path d="M10 3 6 21M18 3l-4 18M4 9h17M3 15h17"/></symbol>
-<symbol id="star" viewBox="0 0 24 24"><path d="m12 2 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/></symbol>
-<symbol id="film" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4m10 0h4M3 15h4m10 0h4M7 12h10"/></symbol>
-<symbol id="tiles" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/><path d="M14 6.5h7M17.5 3v7"/></symbol>
-<symbol id="spark" viewBox="-16 -20 32 40"><path d="M0-18Q2-3 14 0 2 3 0 18-3 3-14 0-3-3 0-18Z" stroke="#222036" stroke-width="2.7" stroke-linejoin="round"/></symbol>
-</defs>
-</svg>
-<div class="shell">
-<header>
-<div class="lineup" style="display:flex;align-items:center">
-<svg class="brand" viewBox="0 0 56 56" aria-hidden="true">
-<g stroke="#222036" stroke-width="3.3" stroke-linejoin="round" stroke-linecap="round">
-<path fill="#222036" d="M7 30a22 22 0 1 1 44 0 22 22 0 0 1-44 0Z"/>
-<circle cx="26" cy="26" r="22" fill="#ffda49"/>
-<path d="M21 34V18l15-4v16" fill="none" stroke-width="4"/>
-<g fill="#222036"><ellipse cx="17.6" cy="34" rx="4" ry="3.1" transform="rotate(-20 18 34)"/><ellipse cx="32.6" cy="30" rx="4" ry="3.1" transform="rotate(-20 33 30)"/></g>
-</g><use href="#spark" x="36" y="-3" width="21" height="26" fill="#ff7265"/>
-</svg>
-<h1>カラオケお題ルーレット</h1>
-</div>
-<nav aria-label="操作">
-<button class="raised" id="sound" aria-label="効果音" aria-pressed="false" title="効果音"><svg class="icon"><use href="#muted"/></svg></button>
-<button class="raised" id="history" aria-label="抽選履歴"><svg class="icon"><use href="#historyIcon"/></svg><span>抽選履歴</span></button>
-</nav>
-</header>
-<main>
-<section class="panel stage" aria-label="ルーレット">
-<div class="show" id="show">
-<svg id="hero" viewBox="0 0 480 244" aria-hidden="true">
-<defs>
-<pattern id="mesh" patternUnits="userSpaceOnUse" width="10" height="10" patternTransform="rotate(45)"><rect width="10" height="10" fill="#cbd6f2"/><path d="M0 0h10M0 0v10" stroke="#464059" stroke-width="3.3"/></pattern>
-<pattern id="dots" patternUnits="userSpaceOnUse" width="6" height="6"><circle cx="2" cy="2" r="1.3" fill="#222036" opacity=".35"/></pattern>
-</defs>
-<g stroke="#222036" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
-<g id="disc">
-<circle cx="270" cy="121" r="90" fill="#222036"/>
-<circle cx="266" cy="116" r="90" fill="#2c2a42" stroke-width="5"/>
-<g fill="none" stroke="#5c5476" stroke-width="1.35">
-<circle cx="266" cy="116" r="82"/><circle cx="266" cy="116" r="76"/><circle cx="266" cy="116" r="70"/><circle cx="266" cy="116" r="64"/><circle cx="266" cy="116" r="58"/><circle cx="266" cy="116" r="52"/><circle cx="266" cy="116" r="46"/>
-</g>
-<path d="M266 116 283 29Q308 34 322 49Z M266 116 248 203Q221 198 208 184Z" fill="#827d9d" opacity=".47" stroke="none"/>
-<path d="M266 116 328 54 335 62Z M266 116 201 177 196 170Z" fill="#a39dbf" opacity=".65" stroke="none"/>
-<path d="M319 91q9 18 5 37m-10 23-6 7m-90-83q8-10 21-16" fill="none" stroke="white" stroke-width="3"/>
-<circle cx="266" cy="116" r="40" fill="#ffda49"/>
-<path d="M238 115a28 28 0 0 1 48-18m8 17a28 28 0 0 1-46 24" fill="none" stroke-width="2.7"/>
-<circle cx="266" cy="116" r="8" fill="#fffdfa"/>
-</g>
-<path d="M123 203C90 244 199 245 230 211S176 189 198 218Q207 230 266 225T350 216" fill="none" stroke-width="6"/>
-<path d="m343 211 16-2 1 12-16 1z" fill="#69dfc3" stroke-width="3"/>
-<path d="m360 215 13-1" stroke-width="5"/>
-<g id="mic">
-<g transform="translate(196 75) rotate(31)">
-<path d="M-9 132h18v23H-9z" fill="#a9a6d3"/><path d="M-8 147H8" stroke-width="3"/>
-<path d="M-31 20 31 20 17 133Q16 141 8 141H-8Q-16 141-17 133Z" fill="#ff7069" stroke-width="5"/>
-<path d="M10 31 30 29 16 133Q15 139 7 139h-15Q9 99 10 31" fill="#d8485a" stroke="none"/>
-<path d="M9 54 25 51 15 130Q15 138 7 138h-13Z" fill="url(#dots)" stroke="none"/>
-<path d="M-16 62-10 111" fill="none" stroke="#ffdad1" stroke-width="6"/>
-<path d="M-30 26 30 26 27 51Q0 62-27 51Z" fill="#ffda49"/>
-<rect x="-2" y="68" width="12" height="28" rx="6" fill="#222036"/>
-<rect x="0" y="70" width="8" height="13" rx="4" fill="#fff9ea" stroke="none"/>
-<path d="M-17 126Q0 131 17 126" fill="none"/>
-<circle cx="0" cy="0" r="47" fill="url(#mesh)" stroke-width="5"/>
-<path d="M-42-9Q-39-36-13-43L-19 40Q-44 30-42-9" fill="#fff" stroke="none" opacity=".37"/>
-<path d="M9-45Q32 1 0 45A46 46 0 0 0 9-45" fill="#413961" stroke="none" opacity=".35"/>
-<path d="M-45-11Q0-1 45-11C54-13 54 3 47 5Q0 15-47 5C-54 3-54-13-45-11Z" fill="#fffefa"/>
-<path d="M-33-24q5-8 16-12" fill="none" stroke="white" stroke-width="5"/>
-</g>
-</g>
-<g fill="#69dfc3" stroke-width="3.5" transform="translate(67 66) rotate(-15)"><path d="M7 24V-9l38-6v34c0 12-22 15-22 3 0-7 9-10 15-9V-3L14 1v25c0 11-22 15-22 4 0-7 9-10 15-9z"/></g>
-<path d="M392 85v-37q6 8 15 11t7 16q-4-7-14-6v24c0 15-28 17-28 3 0-8 11-13 20-11Z" fill="#ff726c" transform="rotate(15 394 75)"/>
-<path d="m127 31-9-16m-5 32-17-8m48-16 1-12M370 128l18-8m-20 24 12 1M72 184l-12 9m24 0-4 11" fill="none" stroke-width="4.5"/>
-</g>
-<use href="#spark" x="58" y="111" width="48" height="61" fill="#ffda49"/>
-<use href="#spark" x="106" y="95" width="22" height="28" fill="white"/>
-<use href="#spark" x="312" y="142" width="52" height="66" fill="#ffdb49"/>
-<use href="#spark" x="381" y="163" width="29" height="37" fill="#71ead1"/>
-<use href="#spark" x="343" y="12" width="28" height="36" fill="white"/>
-<use href="#spark" x="210" y="140" width="29" height="37" fill="white"/>
-</svg>
-<div class="result" id="result" aria-live="polite" aria-atomic="true">
-<div id="category" hidden></div><div id="topic">次は何を歌う？</div>
-</div>
-<button id="spin"><svg class="icon"><use href="#shuffle"/></svg><span>お題を決める</span></button>
-</div>
-<div class="base">
-<div class="pool"><span id="poolLabel">抽選対象</span><strong id="count">224</strong>件</div>
-<label class="opt">重複なし<input type="checkbox" id="unique" role="switch"><span class="switch"></span></label>
-</div>
-</section>
-<section class="panel side" aria-labelledby="filterTitle">
-<div class="head"><div class="sectionTitle"><svg class="icon"><use href="#listGlyph"/></svg><h2 id="filterTitle">カテゴリー</h2></div><button id="toggleAll" class="text">すべて解除</button></div>
-<div id="groups"></div>
-<button class="raised" id="edit"><svg class="icon"><use href="#pen"/></svg>お題リストを編集</button>
-</section>
-</main>
-<p id="notice" hidden role="status"></p>
-</div>
-<dialog id="past" aria-labelledby="pastTitle"><div class="dialog">
-<div class="closeBar"><h2 id="pastTitle">抽選履歴</h2><button class="close" aria-label="閉じる" data-close><svg class="icon"><use href="#close"/></svg></button></div>
-<div class="pad"><p id="empty">まだお題を引いていません。</p><ol id="log"></ol></div>
-<div class="actions"><button class="text danger" id="clearHistory">履歴を消去</button><button class="raised" data-close>閉じる</button></div>
-</div></dialog>
-<dialog id="editor" aria-labelledby="editTitle"><div class="dialog">
-<div class="closeBar"><h2 id="editTitle">お題リストを編集</h2><button class="close" aria-label="閉じる" data-close><svg class="icon"><use href="#close"/></svg></button></div>
-<div class="pad">
-<p class="hint" id="guide">1行に1つずつお題を入力します。<br>行頭に「#」でカテゴリー名、「//」で一時除外できます。</p>
-<!-- 初期リストはここから。Excelの各シートが1つのカテゴリーです。 -->
-<textarea id="list" aria-label="お題リスト" aria-describedby="guide" spellcheck="false" autocapitalize="off">#歌手名・制作陣縛り
+    <!--
+        #SVG1 アイコンの定義 ここから
+        それぞれの symbol に id を付けておき、使う場所で use タグから呼び出します。
+        例として href="#shuffle" は、下にある id="shuffle" の絵を表示します。
+    -->
+    <svg width="0" height="0" class="icon-library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+
+            <symbol id="shuffle" viewBox="0 0 24 24">
+                <path
+                    d="M3 6 h2 c6 0 8 12 14 12 h2 m-3 -3 3 3 -3 3 M3 18 h2 c2 0 3.4
+                       -1.6 4.5 -3.1 M14.4 9.1 C16 7 17 6 19 6 h2 m-3 -3 3 3 -3 3"
+                />
+            </symbol>
+
+            <symbol id="listGlyph" viewBox="0 0 24 24">
+                <path d="M9 5h12M9 12h12M9 19h12M3 5h1m-1 7h1m-1 7h1" stroke-width="2.6" />
+            </symbol>
+
+            <symbol id="ok" viewBox="0 0 24 24">
+                <path d="m5 12 5 5 9-10" />
+            </symbol>
+
+            <symbol id="pen" viewBox="0 0 24 24">
+                <path d="M4 16 17 3q1-1 2 0l2 2q1 1 0 2L8 20l-5 1zM14 6l4 4" />
+            </symbol>
+
+            <symbol id="close" viewBox="0 0 24 24">
+                <path d="m6 6 12 12M6 18 18 6" />
+            </symbol>
+
+            <symbol id="voice" viewBox="0 0 24 24">
+                <circle cx="15.5" cy="8" r="5.7" />
+                <path d="m10 7-8 12 3 3 12-8.5M12 4l8 8" />
+            </symbol>
+
+            <symbol id="users" viewBox="0 0 24 24">
+                <circle cx="9" cy="7.5" r="3.5" />
+                <path d="M2 20q0-6 7-6t7 6M16 4q6 3 0 7m2 3q4 1 4 6" />
+            </symbol>
+
+            <symbol id="hash" viewBox="0 0 24 24">
+                <path d="M10 3 6 21M18 3l-4 18M4 9h17M3 15h17" />
+            </symbol>
+
+            <symbol id="star" viewBox="0 0 24 24">
+                <path d="m12 2 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z" />
+            </symbol>
+
+            <symbol id="film" viewBox="0 0 24 24">
+                <rect x="3" y="4" width="18" height="16" rx="2" />
+                <path d="M7 4v16M17 4v16M3 9h4m10 0h4M3 15h4m10 0h4M7 12h10" />
+            </symbol>
+
+            <symbol id="tiles" viewBox="0 0 24 24">
+                <rect x="3" y="3" width="7" height="7" rx="2" />
+                <rect x="3" y="14" width="7" height="7" rx="2" />
+                <rect x="14" y="14" width="7" height="7" rx="2" />
+                <path d="M14 6.5h7M17.5 3v7" />
+            </symbol>
+
+            <symbol id="spark" viewBox="-16 -20 32 40">
+                <path
+                    d="M0-18Q2-3 14 0 2 3 0 18-3 3-14 0-3-3 0-18Z"
+                    stroke="#222036"
+                    stroke-width="2.7"
+                    stroke-linejoin="round"
+                />
+            </symbol>
+        </defs>
+    </svg>
+    <!-- #SVG1 アイコンの定義 ここまで -->
+
+    <div class="shell">
+        <!-- #H02 ヘッダー。画面の一番上にロゴとタイトルを並べます。 -->
+        <header>
+            <div class="lineup">
+                <!-- 音符のロゴ -->
+                <svg class="brand" viewBox="0 0 56 56" aria-hidden="true">
+                    <g stroke="#222036" stroke-width="3.3" stroke-linejoin="round" stroke-linecap="round">
+                        <path fill="#222036" d="M7 30a22 22 0 1 1 44 0 22 22 0 0 1-44 0Z" />
+                        <circle cx="26" cy="26" r="22" fill="#ffda49" />
+                        <path d="M21 34V18l15-4v16" fill="none" stroke-width="4" />
+                        <g fill="#222036">
+                            <ellipse cx="17.6" cy="34" rx="4" ry="3.1" transform="rotate(-20 18 34)" />
+                            <ellipse cx="32.6" cy="30" rx="4" ry="3.1" transform="rotate(-20 33 30)" />
+                        </g>
+                    </g>
+                    <use href="#spark" x="36" y="-3" width="21" height="26" fill="#ff7265" />
+                </svg>
+                <h1>カラオケお題ルーレット</h1>
+            </div>
+        </header>
+
+        <main>
+            <!-- パソコンでは左側、スマホでは上側に出る抽選画面です。 -->
+            <section class="panel stage" aria-label="ルーレット">
+                <div class="show" id="show">
+                    <!--
+                        #SVG2 マイクとレコードのイラスト ここから
+                        circle は円、path は線や面、g は複数の図形をまとめるタグです。
+                        絵を変えない場合は、次の「抽選結果とボタン」まで進んでください。
+                    -->
+                    <svg id="hero" viewBox="0 0 480 244" aria-hidden="true">
+                        <defs>
+
+                            <!-- マイクの金網と、持ち手の水玉に使う繰り返し模様です。 -->
+                            <pattern
+                                id="mesh"
+                                patternUnits="userSpaceOnUse"
+                                width="10"
+                                height="10"
+                                patternTransform="rotate(45)"
+                            >
+                                <rect width="10" height="10" fill="#cbd6f2" />
+                                <path d="M0 0h10M0 0v10" stroke="#464059" stroke-width="3.3" />
+                            </pattern>
+                            <pattern id="dots" patternUnits="userSpaceOnUse" width="6" height="6">
+                                <circle cx="2" cy="2" r="1.3" fill="#222036" opacity=".35" />
+                            </pattern>
+                        </defs>
+                        <g stroke="#222036" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+
+                            <!-- レコード。CSS の turn でこのグループ全体を回します。 -->
+                            <g id="disc">
+                                <circle cx="270" cy="121" r="90" fill="#222036" />
+                                <circle cx="266" cy="116" r="90" fill="#2c2a42" stroke-width="5" />
+                                <g fill="none" stroke="#5c5476" stroke-width="1.35">
+                                    <circle cx="266" cy="116" r="82" />
+                                    <circle cx="266" cy="116" r="76" />
+                                    <circle cx="266" cy="116" r="70" />
+                                    <circle cx="266" cy="116" r="64" />
+                                    <circle cx="266" cy="116" r="58" />
+                                    <circle cx="266" cy="116" r="52" />
+                                    <circle cx="266" cy="116" r="46" />
+                                </g>
+                                <path
+                                    d="M266 116 283 29Q308 34 322 49Z M266 116 248 203Q221 198 208 184Z"
+                                    fill="#827d9d"
+                                    opacity=".47"
+                                    stroke="none"
+                                />
+                                <path
+                                    d="M266 116 328 54 335 62Z M266 116 201 177 196 170Z"
+                                    fill="#a39dbf"
+                                    opacity=".65"
+                                    stroke="none"
+                                />
+                                <path
+                                    d="M319 91q9 18 5 37m-10 23-6 7m-90-83q8-10 21-16"
+                                    fill="none"
+                                    stroke="white"
+                                    stroke-width="3"
+                                />
+                                <circle cx="266" cy="116" r="40" fill="#ffda49" />
+                                <path
+                                    d="M238 115a28 28 0 0 1 48-18m8 17a28 28 0 0 1-46 24"
+                                    fill="none"
+                                    stroke-width="2.7"
+                                />
+                                <circle cx="266" cy="116" r="8" fill="#fffdfa" />
+                            </g>
+
+                            <!-- マイクのコードとプラグ -->
+                            <path
+                                d="M123 203 C90 244 199 245 230 211 S176 189 198 218 Q207 230 266
+                                   225 T350 216"
+                                fill="none"
+                                stroke-width="6"
+                            />
+                            <path d="m343 211 16-2 1 12-16 1z" fill="#69dfc3" stroke-width="3" />
+                            <path d="m360 215 13-1" stroke-width="5" />
+
+                            <!-- マイク。グループごとに傾きを変えて揺らします。 -->
+                            <g id="mic">
+                                <g transform="translate(196 75) rotate(31)">
+                                    <path d="M-9 132h18v23H-9z" fill="#a9a6d3" />
+                                    <path d="M-8 147H8" stroke-width="3" />
+                                    <path
+                                        d="M-31 20 31 20 17 133Q16 141 8 141H-8Q-16 141-17 133Z"
+                                        fill="#ff7069"
+                                        stroke-width="5"
+                                    />
+                                    <path
+                                        d="M10 31 30 29 16 133Q15 139 7 139h-15Q9 99 10 31"
+                                        fill="#d8485a"
+                                        stroke="none"
+                                    />
+                                    <path
+                                        d="M9 54 25 51 15 130Q15 138 7 138h-13Z"
+                                        fill="url(#dots)"
+                                        stroke="none"
+                                    />
+                                    <path d="M-16 62-10 111" fill="none" stroke="#ffdad1" stroke-width="6" />
+                                    <path d="M-30 26 30 26 27 51Q0 62-27 51Z" fill="#ffda49" />
+                                    <rect x="-2" y="68" width="12" height="28" rx="6" fill="#222036" />
+                                    <rect
+                                        x="0"
+                                        y="70"
+                                        width="8"
+                                        height="13"
+                                        rx="4"
+                                        fill="#fff9ea"
+                                        stroke="none"
+                                    />
+                                    <path d="M-17 126Q0 131 17 126" fill="none" />
+                                    <circle cx="0" cy="0" r="47" fill="url(#mesh)" stroke-width="5" />
+                                    <path
+                                        d="M-42-9Q-39-36-13-43L-19 40Q-44 30-42-9"
+                                        fill="#fff"
+                                        stroke="none"
+                                        opacity=".37"
+                                    />
+                                    <path
+                                        d="M9-45Q32 1 0 45A46 46 0 0 0 9-45"
+                                        fill="#413961"
+                                        stroke="none"
+                                        opacity=".35"
+                                    />
+                                    <path
+                                        d="M-45-11Q0-1 45-11C54-13 54 3 47 5Q0 15-47 5C-54 3-54-13-45-11Z"
+                                        fill="#fffefa"
+                                    />
+                                    <path d="M-33-24q5-8 16-12" fill="none" stroke="white" stroke-width="5" />
+                                </g>
+                            </g>
+
+                            <!-- 左右の音符と飾り線 -->
+                            <g fill="#69dfc3" stroke-width="3.5" transform="translate(67 66) rotate(-15)">
+                                <path
+                                    d="M7 24 V-9 l38 -6 v34 c0 12 -22 15 -22 3 0 -7 9 -10 15 -9 V-3
+                                       L14 1 v25 c0 11 -22 15 -22 4 0 -7 9 -10 15 -9 z"
+                                />
+                            </g>
+                            <path
+                                d="M392 85 v-37 q6 8 15 11 t7 16 q-4 -7 -14 -6 v24 c0 15 -28 17
+                                   -28 3 0 -8 11 -13 20 -11 Z"
+                                fill="#ff726c"
+                                transform="rotate(15 394 75)"
+                            />
+                            <path
+                                d="m127 31 -9 -16 m-5 32 -17 -8 m48 -16 1 -12 M370 128 l18 -8 m-20
+                                   24 12 1 M72 184 l-12 9 m24 0 -4 11"
+                                fill="none"
+                                stroke-width="4.5"
+                            />
+                        </g>
+
+                        <!-- 同じ星の形を位置・大きさ・色を変えて再利用します。 -->
+                        <use href="#spark" x="58" y="111" width="48" height="61" fill="#ffda49" />
+                        <use href="#spark" x="106" y="95" width="22" height="28" fill="white" />
+                        <use href="#spark" x="312" y="142" width="52" height="66" fill="#ffdb49" />
+                        <use href="#spark" x="381" y="163" width="29" height="37" fill="#71ead1" />
+                        <use href="#spark" x="343" y="12" width="28" height="36" fill="white" />
+                        <use href="#spark" x="210" y="140" width="29" height="37" fill="white" />
+                    </svg>
+                    <!-- #SVG2 マイクとレコードのイラスト ここまで -->
+
+                    <!-- #H03 抽選結果とボタン。表示する文字は JavaScript が更新します。 -->
+                    <div class="result" id="result" aria-live="polite" aria-atomic="true">
+                        <!-- 抽選前はカテゴリー名を隠しておきます。 -->
+                        <div id="category" hidden></div>
+                        <div id="topic">次は何を歌う？</div>
+                    </div>
+
+                    <!-- id="spin" が JavaScript と CSS の両方から探すための目印です。 -->
+                    <button id="spin">
+                        <svg class="icon">
+                            <use href="#shuffle" />
+                        </svg>
+                        <span>お題を決める</span>
+                    </button>
+                </div>
+
+                <div class="base">
+                    <!-- 件数はリストから自動計算するので、手で書き換える必要はありません。 -->
+                    <div class="pool">
+                        <span>抽選対象</span>
+                        <strong id="count"></strong>件
+                    </div>
+                </div>
+            </section>
+
+            <!-- #H04 カテゴリー欄。パソコンでは右側、スマホでは抽選画面の下に出ます。 -->
+            <section class="panel side" aria-labelledby="filterTitle">
+                <div class="head">
+                    <div class="sectionTitle">
+                        <svg class="icon">
+                            <use href="#listGlyph" />
+                        </svg>
+                        <h2 id="filterTitle">カテゴリー</h2>
+                    </div>
+
+                    <button id="toggleAll" class="text">すべて解除</button>
+                </div>
+
+                <!-- renderCategories() が、ここにカテゴリーの数だけ行を作ります。 -->
+                <div id="groups"></div>
+
+                <button id="edit" class="raised">
+                    <svg class="icon">
+                        <use href="#pen" />
+                    </svg>
+                    お題リストを編集
+                </button>
+            </section>
+        </main>
+
+        <!-- ブラウザに保存できなかったときだけ表示するお知らせです。 -->
+        <p id="notice" hidden role="status"></p>
+    </div>
+
+    <!-- #H05 お題リストの編集画面。dialog は JavaScript から開くまで隠れています。 -->
+    <dialog id="editor" aria-labelledby="editTitle">
+        <div class="dialog">
+            <div class="closeBar">
+                <h2 id="editTitle">お題リストを編集</h2>
+                <button class="close" aria-label="閉じる" data-close>
+                    <svg class="icon">
+                        <use href="#close" />
+                    </svg>
+                </button>
+            </div>
+
+            <div class="pad">
+                <p class="hint" id="guide">
+                    1行に1つずつお題を入力します。<br>
+                    行頭に「#」でカテゴリー名、「//」で一時除外できます。
+                </p>
+
+                <!--
+                    #DATA 初期のお題リスト ここから
+
+                    下の textarea タグの内側に、Excel からコピーした内容を置きます。
+                    はじめと終わりのタグは残し、お題の行だけを編集してください。
+
+                    書き方の例
+                        #作品       ← 新しいカテゴリーの見出し
+                        ポケモン    ← 抽選に参加するお題
+                        //ジブリ    ← 行頭の // を消すまで、このお題を一時除外
+
+                    何も書かない行は無視します。空行を入れてもカテゴリーは続きます。
+                    入力欄の中に HTML のコメントを書くと、それもお題として読まれます。
+                    ブラウザで編集済みの場合は、変更後に「初期リストに戻す」で確認できます。
+                    「保存する」を押すと、そのブラウザの編集内容を置き換えます。
+                -->
+                <textarea
+                    id="list"
+                    aria-label="お題リスト"
+                    aria-describedby="guide"
+                    spellcheck="false"
+                    autocapitalize="off"
+                >
+#歌手名・制作陣縛り
 40mP
 AAA
 Ado
@@ -502,282 +1537,685 @@ OP(オープニング)
 自分が小学生だった頃にリリースされた曲
 自分が生まれた年の曲
 自分が生まれる前の曲
-自分が中学生だった頃にリリースされた曲</textarea>
-<!-- 初期リストはここまで -->
-<p class="hint" id="summary" aria-live="polite"></p>
-</div>
-<div class="actions"><button id="restore" class="text">初期リストに戻す</button><button class="raised" id="save">保存する</button></div>
-</div></dialog>
-<dialog id="ask" aria-label="確認"><p class="pad" id="question"></p><div class="actions"><button id="cancel" class="text">キャンセル</button><button id="agree" class="raised"></button></div></dialog>
-<script>
-'use strict';
-const $ = id => document.getElementById(id);
-const initial = $('list').defaultValue;
-const key = 'karaoke-roulette.v1.' + location.pathname;
-const motion = matchMedia('(prefers-reduced-motion: reduce)');
-const icons = {
-  '歌手名・制作陣縛り':['voice','#ffafa7'],
-  '歌手の属性縛り':['users','#a2e8d9'],
-  '曲名文字数縛り':['hash','#ffe286'],
-  '曲名頭文字縛り':['あ','#cfc1ff'],
-  '曲名特徴縛り':['star','#ffbfdc'],
-  '作品':['film','#a9d9ff'],
-  'その他':['tiles','#ffc997']
-};
+自分が中学生だった頃にリリースされた曲
+</textarea>
+                <!-- #DATA 初期のお題リスト ここまで -->
 
-// 見出しは抽選対象から外し、各お題を同じ重みで扱う。
-function parse(raw) {
-  const groups = new Map();
-  let group = '未分類';
-  for (const line of raw.split(/\r?\n/)) {
-    const text = line.trim();
-    if (!text || text.startsWith('//')) continue;
-    if (text.startsWith('#')) {
-      group = text.slice(1).trim() || '未分類';
-      continue;
-    }
-    if (!groups.has(group)) groups.set(group, []);
-    groups.get(group).push({group, text});
-  }
-  return groups;
-}
-function readState() {
-  try {
-    const old = JSON.parse(localStorage.getItem(key));
-    if (old && old.raw === null) old.raw = initial;
-    if (old && typeof old.raw === 'string' && Array.isArray(old.log) && Array.isArray(old.off)) return old;
-  } catch {}
-  return {raw:initial, off:[], unique:false, sound:false, log:[]};
-}
-const state = readState();
-let groups = parse(state.raw);
-let drawing = false;
-let soundContext;
-function remember() {
-  try {
-    // HTMLの初期リストを直接変更した場合も、未編集なら新しい内容を使う。
-    localStorage.setItem(key,JSON.stringify({...state, raw:state.raw===initial ? null : state.raw}));
-    $('notice').hidden = true;
-  } catch {
-    $('notice').textContent = 'このブラウザでは保存できないため、変更と履歴はこの画面を開いている間だけ有効です。';
-    $('notice').hidden = false;
-  }
-}
-function available() {
-  const selected = [...groups].filter(([name])=>!state.off.includes(name)).flatMap(([,items])=>items);
-  if (!state.unique) return {selected,pool:selected};
-  const seen = new Set(state.log.map(entry=>entry.text));
-  const unique = new Map();
-  for (const entry of selected) if (!seen.has(entry.text) && !unique.has(entry.text)) unique.set(entry.text,entry);
-  return {selected,pool:[...unique.values()]};
-}
-function node(tag, cls, text) {
-  const el = document.createElement(tag);
-  if (cls) el.className=cls;
-  if (text != null) el.textContent=text;
-  return el;
-}
-function drawGroups() {
-  $('groups').replaceChildren();
-  for (const [name,items] of groups) {
-    const row=node('label','line');
-    const input=node('input');
-    input.type='checkbox';
-    input.checked=!state.off.includes(name);
-    input.onchange=()=>{
-      if (input.checked) state.off=state.off.filter(x=>x!==name);
-      else state.off.push(name);
-      refresh(); remember();
-    };
-    const check=node('span','check');
-    check.innerHTML='<svg aria-hidden="true" class="icon"><use href="#ok"/></svg>';
-    const badge=node('span','badge');
-    const [glyph,tint]=Object.hasOwn(icons,name)?icons[name]:['tiles','#dae4ff'];
-    badge.style.setProperty('--tint',tint);
-    badge.setAttribute('aria-hidden','true');
-    if (glyph==='あ') badge.textContent=glyph;
-    else badge.innerHTML='<svg class="icon"><use href="#'+glyph+'"/></svg>';
-    row.append(input,check,badge,node('span','name',name),node('span','total',items.length));
-    $('groups').append(row);
-  }
-}
-function display(entry, prompt='次は何を歌う？') {
-  $('show').classList.toggle('hasResult',!!entry);
-  $('category').hidden=!entry;
-  $('category').textContent=entry?.group || '';
-  const topic=$('topic');
-  const text=entry?.text || prompt;
-  const parts=text.match(/^(.+?)[(（](.+?)[)）]$/);
-  const primary=parts?parts[1]:text;
-  const width=Array.from(primary).reduce((n,c)=>n+(c.charCodeAt(0)<128 ? .56 : 1),0);
-  topic.className=width>14?'long':width>9?'medium':'';
-  topic.textContent=primary;
-  if (parts) topic.append(node('small','',text.slice(primary.length)));
-}
-function refresh() {
-  const {selected,pool}=available();
-  const finished=selected.length>0 && !pool.length;
-  $('poolLabel').textContent=state.unique?'残り':'抽選対象';
-  $('count').textContent=pool.length;
-  $('unique').checked=state.unique;
-  $('toggleAll').textContent=state.off.length?'すべて選択':'すべて解除';
-  $('spin').disabled=drawing || !selected.length;
-  $('spin').querySelector('span').textContent=drawing?'抽選中…':finished?'もう一周する':!selected.length?'カテゴリーを選択':state.log.length?'次のお題を決める':'お題を決める';
-  for (const el of document.querySelectorAll('#toggleAll,#groups input,#edit,#unique,#history')) el.disabled=drawing;
-  if (!drawing) {
-    if (!selected.length) display(null,groups.size?'カテゴリーを選んでね':'お題を追加してね');
-    else display(state.log[0]);
-  }
-}
-$('toggleAll').onclick=()=>{
-  state.off=state.off.length?[]:[...groups.keys()];
-  drawGroups(); refresh(); remember();
-};
-$('unique').onchange=()=>{
-  state.unique=$('unique').checked;
-  refresh();remember();
-};
-function renderSound() {
-  $('sound').setAttribute('aria-pressed',String(state.sound));
-  $('sound').title='効果音 '+(state.sound?'オン':'オフ');
-  $('sound').querySelector('use').setAttribute('href',state.sound?'#loud':'#muted');
-}
-function enableSound() {
-  if (!state.sound) return;
-  try {
-    const AudioEngine=window.AudioContext || window.webkitAudioContext;
-    soundContext ??= new AudioEngine();
-    if (soundContext.state==='suspended') soundContext.resume().catch(()=>{});
-  } catch {state.sound=false;renderSound();}
-}
-// 短いクリック音と決定音のみ。初期状態は消音。
-function tick(final=false) {
-  if (!state.sound || !soundContext) return;
-  try {
-    const ctx=soundContext, t=ctx.currentTime;
-    const osc=ctx.createOscillator(),gain=ctx.createGain();
-    const d=final ? .25 : .052;
-    osc.frequency.setValueAtTime(final?1120:810,t);
-    osc.frequency.exponentialRampToValueAtTime(final?1190:320,t+d);
-    gain.gain.setValueAtTime(.001,t);
-    gain.gain.exponentialRampToValueAtTime(final ? .095 : .05,t+.005);
-    gain.gain.exponentialRampToValueAtTime(.0001,t+d);
-    osc.connect(gain).connect(ctx.destination);osc.start(t);osc.stop(t+d+.01);
-  } catch {}
-}
-$('sound').onclick=()=>{
-  state.sound=!state.sound;enableSound();renderSound();tick(true);remember();
-};
-function celebrate() {
-  if (motion.matches) return;
-  $('result').classList.add('win');
-  setTimeout(()=>$('result').classList.remove('win'),400);
-  for (let i=0;i<26;i++) {
-    const bit=node('i','confetti');
-    bit.style.setProperty('--x',((i%2?1:-1)*$('show').clientWidth*(.21+Math.random()*.4))+'px');
-    bit.style.setProperty('--y',(-175+Math.random()*410)+'px');
-    bit.style.background=['#ffda49','#ff726b','#76e5c8','#ffffff'][i%4];
-    $('show').append(bit);
-    setTimeout(()=>bit.remove(),1100);
-  }
-}
-const sleep=ms=>new Promise(done=>setTimeout(done,ms));
-const pick=items=>items[Math.floor(Math.random()*items.length)];
-async function spin() {
-  if (drawing) return;
-  const {selected,pool}=available();
-  if (!selected.length) return;
-  if (!pool.length) {
-    confirmAction('選択中のお題はすべて出ました。全カテゴリーの履歴を消して、もう一周しますか？','もう一周する',()=>{resetHistory();spin();});
-    return;
-  }
-  const winner=pick(pool);
-  drawing=true;
-  enableSound();
-  $('result').setAttribute('aria-busy','true');
-  $('show').classList.add('spinning');
-  refresh();
-  try {
-    if (!motion.matches && pool.length>1) {
-      for (const ms of [62,62,66,72,78,85,98,118,146,195,260]) {
-        display(pick(pool));tick();await sleep(ms);
-      }
-    } else {display(null,'抽選中…');await sleep(250);}
-    state.log.unshift(winner);remember();tick(true);
-  } finally {
-    drawing=false;
-    $('show').classList.remove('spinning');
-    refresh();
-    $('result').setAttribute('aria-busy','false');
-  }
-  celebrate();
-}
-$('spin').onclick=spin;
+                <p class="hint" id="summary" aria-live="polite"></p>
+            </div>
 
-// 履歴と編集内容はこのブラウザ内に保存する。
-function confirmAction(message,label,action) {
-  $('question').textContent=message;
-  $('agree').textContent=label;
-  $('agree').onclick=()=>{$('ask').close();action();};
-  $('ask').showModal();$('cancel').focus();
-}
-$('cancel').onclick=()=>$('ask').close();
-function resetHistory() {
-  state.log=[];refresh();remember();
-}
-$('history').onclick=()=>{
-  $('log').replaceChildren();
-  $('empty').hidden=!!state.log.length;
-  $('clearHistory').hidden=!state.log.length;
-  state.log.forEach(({text,group},i)=>{
-    const row=node('li');
-    const info=node('div');
-    info.append(node('small','',group),node('b','',text));
-    row.append(node('span','num',String(state.log.length-i).padStart(2,'0')),info);
-    $('log').append(row);
-  });
-  $('past').showModal();
-  $('past').querySelector('.pad').scrollTop=0;
-};
-$('clearHistory').onclick=()=>confirmAction('すべての抽選履歴を消去しますか？ 出たお題も再び抽選対象になります。','消去する',()=>{resetHistory();$('past').close();});
-function summarize() {
-  const draft=parse($('list').value);
-  const items=[...draft.values()].flat().map(i=>i.text);
-  const dups=items.length-new Set(items).size;
-  $('summary').textContent=items.length?draft.size+'カテゴリー・'+items.length+'件'+(dups?'（重複 '+dups+'件）':''):'保存するには、お題を1つ以上入力してください。';
-  $('save').disabled=!items.length;
-}
-$('edit').onclick=()=>{
-  $('list').value=state.raw;
-  summarize();$('editor').showModal();$('list').scrollTop=0;
-};
-$('list').oninput=summarize;
-$('restore').onclick=()=>confirmAction('編集欄を最初のリストに戻しますか？ 「保存する」を押すまで確定しません。','元に戻す',()=>{
-  $('list').value=initial;$('list').scrollTop=0;summarize();
-});
-$('save').onclick=()=>{
-  const next=parse($('list').value);
-  if (!next.size) return;
-  state.raw=$('list').value;
-  groups=next;
-  state.off=state.off.filter(name=>groups.has(name));
-  drawGroups();refresh();remember();$('editor').close();
-};
-function closeDialog(dialog) {
-  if (dialog.id==='editor' && $('list').value!==state.raw) {
-    confirmAction('保存せずに編集内容を破棄しますか？','破棄する',()=>dialog.close());
-  } else dialog.close();
-}
-for (const button of document.querySelectorAll('[data-close]')) button.onclick=()=>closeDialog(button.closest('dialog'));
-for (const dialog of document.querySelectorAll('dialog')) {
-  dialog.oncancel=e=>{e.preventDefault();closeDialog(dialog);};
-  dialog.onclick=e=>{
-    if (e.target!==dialog) return;
-    const r=dialog.getBoundingClientRect();
-    if (e.clientX<r.left || e.clientX>r.right || e.clientY<r.top || e.clientY>r.bottom) closeDialog(dialog);
-  };
-}
-drawGroups();renderSound();refresh();
-</script>
+            <div class="actions">
+                <button id="restore" class="text">初期リストに戻す</button>
+                <button id="save" class="raised">保存する</button>
+            </div>
+        </div>
+    </dialog>
+
+    <!-- #H06 確認画面。リストを初期状態に戻すときや、編集中の変更を破棄するときに使います。 -->
+    <dialog id="ask" aria-label="確認">
+        <p class="pad" id="question"></p>
+
+        <div class="actions">
+            <button id="cancel" class="text">キャンセル</button>
+            <button id="agree" class="raised"></button>
+        </div>
+    </dialog>
+    <!-- ==================== HTML ここまで | 画面の部品 ==================== -->
+
+    <!-- ==================== JavaScript ここから | アプリの動き ==================== -->
+    <script>
+        "use strict";
+
+        // ============================================================
+        // #J01 設定と変数   ここから JavaScript を読みます
+        // ============================================================
+        // 行の途中から // を書くと、その行の残りがコメントになります。
+        // const は変数に別の値を入れ直さないとき、let は入れ直すときに使います。
+        // function は一連の処理に名前を付ける書き方です。() を付けて呼び出します。
+
+        // 後で何度も使う HTML の部品に、分かりやすい名前を付けておきます。
+        // getElementById("spin") で、id="spin" が付いたボタンが見つかります。
+        const spinButton = document.getElementById("spin");
+        const listEditor = document.getElementById("list");
+        const categoryList = document.getElementById("groups");
+        const editorDialog = document.getElementById("editor");
+        const confirmDialog = document.getElementById("ask");
+
+        // defaultValue は HTML に書いた初期値です。編集中の文字は value で読みます。
+        // 閉じタグを別の行に置くため、末尾の改行だけ取り除きます。
+        const initialList = listEditor.defaultValue.replace(/\n$/, "");
+
+        // 場所ごとに保存名を分けると、別のページの設定と混ざりません。
+        // この名前を変えると、前のバージョンで保存した内容を読み出せなくなります。
+        const storageKey = "karaoke-roulette.v1." + location.pathname;
+
+        // 仮のお題を表示する時間を、順番にミリ秒で指定します。1000 ミリ秒が 1 秒です。
+        // 後半の数字を大きくすると、止まる直前にゆっくり切り替わります。
+        const spinDelays = [62, 62, 66, 72, 78, 85, 98, 118, 146, 195, 260];
+        const confettiCount = 26;
+        const motionSetting = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+        let isSpinning = false;     // 抽選中だけ true。連打による二重抽選を防ぎます。
+        let currentTopic = null;    // 画面に表示するお題です。抽選のたびに上書きします。
+
+        // 関数の中身はこの下にあります。実際の呼び出しはここで行います。
+        const state = loadState();
+        let groups = parseList(state.raw);
+
+
+        // ============================================================
+        // #J02 入力された文章をカテゴリーごとに整理する
+        // ============================================================
+        // 入力例   #作品 → ポケモン → //ジブリ（実際には 1 行ずつ記入）
+        // 結果     「作品」の中に「ポケモン」が 1 件だけ入ります。
+        function parseList(rawText) {
+            // Map は、名前を手がかりに値を探せる入れ物です。
+            // ここでは「カテゴリー名」と「その中のお題の配列」を組にします。
+            const categories = new Map();
+            let categoryName = "未分類";
+
+            // Windows と Mac の改行の違いを吸収して、1 行ずつ読みます。
+            const lines = rawText.split(/\r?\n/);
+
+            for (const line of lines) {
+                const text = line.trim();
+
+                // continue は「この行の処理を終えて次の行へ進む」という意味です。
+                if (text === "" || text.startsWith("//")) {
+                    continue;
+                }
+
+                if (text.startsWith("#")) {
+                    // 先頭の # を取り除き、次のお題から使うカテゴリー名にします。
+                    categoryName = text.slice(1).trim();
+
+                    if (categoryName === "") {
+                        categoryName = "未分類";
+                    }
+
+                    continue;
+                }
+
+                // 初めて登場したカテゴリーには空の配列を用意します。
+                if (!categories.has(categoryName)) {
+                    categories.set(categoryName, []);
+                }
+
+                // お題にカテゴリー名も付けておくと、結果欄にカテゴリーとお題を並べて表示できます。
+                const item = {
+                    group: categoryName,
+                    text: text
+                };
+
+                categories.get(categoryName).push(item);
+            }
+
+            return categories;
+        }
+
+
+        // ============================================================
+        // #J03 ブラウザの中にリストとカテゴリーの設定を保存する
+        // ============================================================
+        // 初めて開いたときや、保存されたデータを読めないときの設定です。
+        // 以前のバージョンの保存データとも共通の項目名を使っています。
+        function createInitialState() {
+            return {
+                raw: initialList,  // 編集欄の全文。# や // も残します。
+                off: []            // チェックを外したカテゴリー名
+            };
+        }
+
+        function loadState() {
+            // try の中でエラーが起きた場合は、catch に進みます。
+            try {
+                const savedText = localStorage.getItem(storageKey);
+
+                if (savedText === null) {
+                    return createInitialState();
+                }
+
+                // 保存するときに文字列にしたデータを、扱いやすい形に戻します。
+                const saved = JSON.parse(savedText);
+
+                // リストを独自に編集していなければ、今の HTML の内容を使います。
+                if (saved.raw === null) {
+                    saved.raw = initialList;
+                }
+
+                if (typeof saved.raw !== "string") {
+                    return createInitialState();
+                }
+
+                if (!Array.isArray(saved.off)) {
+                    return createInitialState();
+                }
+
+                // 編集したリストと、チェックを外したカテゴリーだけを読み込みます。
+                return {
+                    raw: saved.raw,
+                    off: saved.off
+                };
+            } catch (error) {
+                return createInitialState();
+            }
+        }
+
+        function saveState() {
+            const notice = document.getElementById("notice");
+
+            // 保存用のコピーを作ります。画面で使用中の state はそのままです。
+            const dataToSave = { ...state };
+
+            // 初期リストと同じ場合は、次に開くときに HTML から読み直します。
+            if (state.raw === initialList) {
+                dataToSave.raw = null;
+            }
+
+            try {
+                const savedText = JSON.stringify(dataToSave);
+                localStorage.setItem(storageKey, savedText);
+                notice.hidden = true;
+            } catch (error) {
+                // 保存を許可していないブラウザでも、抽選は続けられます。
+                notice.textContent =
+                    "このブラウザでは保存できないため、変更はこの画面を開いている間だけ有効です。";
+                notice.hidden = false;
+            }
+        }
+
+
+        // ============================================================
+        // #J04 今回の抽選候補を作る
+        // ============================================================
+        function getCandidates() {
+            // 毎回、選択中のカテゴリーの全行を候補にします。
+            // 直前に引いたお題も、次の抽選でまた当たることがあります。
+            const candidates = [];
+
+            // この書き方で、Map からカテゴリー名とお題の配列を同時に取り出します。
+            for (const [name, items] of groups) {
+                if (state.off.includes(name)) {
+                    continue;
+                }
+
+                for (const item of items) {
+                    candidates.push(item);
+                }
+            }
+
+            return candidates;
+        }
+
+
+        // ============================================================
+        // #J05 ルーレットの中心となる抽選処理
+        // ============================================================
+        // 一つの配列にまとめた候補の中から、ランダムに 1 件を選びます。
+        // 例として候補が 3 件なら、添字（配列の番号）は 0、1、2 のいずれかです。
+        function pickOne(items) {
+            const randomNumber = Math.random();   // 0 以上 1 未満の数
+            const index = Math.floor(randomNumber * items.length);
+            return items[index];
+        }
+
+        // 指定した時間が過ぎると完了します。待っている間もブラウザは画面を描けます。
+        function wait(milliseconds) {
+            return new Promise(function (resolve) {
+                setTimeout(resolve, milliseconds);
+            });
+        }
+
+        // async を付けると、関数の中で await を使って処理の完了を待てます。
+        async function spin() {
+            // 1. 抽選を開始してよいか調べます。
+            if (isSpinning) {
+                return;
+            }
+
+            const candidates = getCandidates();
+
+            if (candidates.length === 0) {
+                return;
+            }
+
+            // 2. ここで本当の当選結果を決めます。演出の長さを変えても当選確率は同じです。
+            const winner = pickOne(candidates);
+
+            // 3. 操作を一時的に止め、絵を動かします。
+            isSpinning = true;
+            document.getElementById("result").setAttribute("aria-busy", "true");
+            document.getElementById("show").classList.add("spinning");
+            refreshScreen();
+
+            try {
+                // 4. 動きを減らす設定のとき、または候補が 1 件のときは、短い表示にします。
+                if (motionSetting.matches || candidates.length === 1) {
+                    showResult(null, "抽選中…");
+                    await wait(250);
+                } else {
+                    // ここで次々に見せるお題は演出用です。
+                    for (const delay of spinDelays) {
+                        const temporaryItem = pickOne(candidates);
+                        showResult(temporaryItem);
+                        await wait(delay);
+                    }
+                }
+
+                // 5. 演出が終わったら、手順 2 で選んだお題を表示用の変数に入れます。
+                currentTopic = winner;
+            } finally {
+                // 6. 演出の途中でエラーが起きた場合も、ボタンを再び使える状態に戻します。
+                isSpinning = false;
+                document.getElementById("show").classList.remove("spinning");
+                refreshScreen();
+                document.getElementById("result").setAttribute("aria-busy", "false");
+            }
+
+            celebrate();
+        }
+
+
+        // ============================================================
+        // #J06 画面にお題を表示し、候補数とボタンを更新する
+        // ============================================================
+        // 最初の画面や候補がないときは、お題の代わりに message を表示します。
+        function showResult(item, message = "次は何を歌う？") {
+            const stage = document.getElementById("show");
+            const category = document.getElementById("category");
+            const topic = document.getElementById("topic");
+
+            let title = message;
+            let example = "";
+
+            if (item) {
+                stage.classList.add("hasResult");
+                category.hidden = false;
+                category.textContent = item.group;
+                title = item.text;
+
+                // 末尾が括弧で終わるとき、例を取り出します。全角と半角の両方に対応します。
+                // 例 「曲名に季節を含む(春,夏,秋,冬等)」→ 見出しと「(春,夏,秋,冬等)」
+                const parts = title.match(/^(.+?)[(（](.+?)[)）]$/);
+
+                if (parts) {
+                    title = parts[1];
+                    example = item.text.slice(title.length);
+                }
+            } else {
+                stage.classList.remove("hasResult");
+                category.hidden = true;
+                category.textContent = "";
+            }
+
+            // 文字の幅を概算し、長いお題では小さめの文字を使います。
+            let estimatedWidth = 0;
+
+            for (const character of title) {
+                if (character.charCodeAt(0) < 128) {
+                    estimatedWidth += 0.56;   // 半角の英数字や記号
+                } else {
+                    estimatedWidth += 1;      // 日本語など
+                }
+            }
+
+            if (estimatedWidth > 14) {
+                topic.className = "long";
+            } else if (estimatedWidth > 9) {
+                topic.className = "medium";
+            } else {
+                topic.className = "";
+            }
+
+            // textContent を使うと、入力された文字が HTML として実行されません。
+            topic.textContent = title;
+
+            if (example !== "") {
+                const details = document.createElement("small");
+                details.textContent = example;
+                topic.append(details);
+            }
+        }
+
+        function getButtonText(candidates) {
+            // 上から順に確認し、条件に合ったところで文字を返して終了します。
+            if (isSpinning) {
+                return "抽選中…";
+            }
+
+            if (candidates.length === 0) {
+                return "カテゴリーを選択";
+            }
+
+            if (currentTopic !== null) {
+                return "次のお題を決める";
+            }
+
+            return "お題を決める";
+        }
+
+        function refreshScreen() {
+            const candidates = getCandidates();
+            const toggleAll = document.getElementById("toggleAll");
+
+            document.getElementById("count").textContent = candidates.length;
+
+            if (state.off.length > 0) {
+                toggleAll.textContent = "すべて選択";
+            } else {
+                toggleAll.textContent = "すべて解除";
+            }
+
+            // ボタン内の span だけを書き換え、隣にあるアイコンは残します。
+            spinButton.querySelector("span").textContent = getButtonText(candidates);
+            spinButton.disabled = isSpinning || candidates.length === 0;
+
+            // 抽選中に候補が変わらないよう、関係する部品を一時停止します。
+            const controls = document.querySelectorAll("#toggleAll, #groups input, #edit");
+
+            for (const control of controls) {
+                control.disabled = isSpinning;
+            }
+
+            if (isSpinning) {
+                return;
+            }
+
+            if (groups.size === 0) {
+                showResult(null, "お題を追加してね");
+            } else if (candidates.length === 0) {
+                showResult(null, "カテゴリーを選んでね");
+            } else {
+                showResult(currentTopic);
+            }
+        }
+
+
+        // ============================================================
+        // #J07 カテゴリー欄を作る
+        // ============================================================
+        // 左側はリストの見出し、右側はアイコン名と背景色です。
+        // 新しいカテゴリーは、お題リストに見出しを足すだけでも使えます。
+        const categoryStyles = new Map([
+            ["歌手名・制作陣縛り", { icon: "voice", color: "#ffafa7" }],
+            ["歌手の属性縛り",     { icon: "users", color: "#a2e8d9" }],
+            ["曲名文字数縛り",     { icon: "hash",  color: "#ffe286" }],
+            ["曲名頭文字縛り",     { icon: "あ",    color: "#cfc1ff" }],
+            ["曲名特徴縛り",       { icon: "star",  color: "#ffbfdc" }],
+            ["作品",               { icon: "film",  color: "#a9d9ff" }],
+            ["その他",             { icon: "tiles", color: "#ffc997" }]
+        ]);
+
+        // 同じ作業が何度も出てくるので、部品の作成を関数にまとめています。
+        // 例 createPart("span", "name", "作品") で <span class="name">作品</span> を作ります。
+        function createPart(tag, className = "", text = "") {
+            const element = document.createElement(tag);
+            element.className = className;
+            element.textContent = text;
+            return element;
+        }
+
+        function createBadge(name) {
+            let style = categoryStyles.get(name);
+
+            if (!style) {
+                style = { icon: "tiles", color: "#dae4ff" };
+            }
+
+            const badge = createPart("span", "badge");
+            badge.style.setProperty("--tint", style.color);
+            badge.setAttribute("aria-hidden", "true");
+
+            if (style.icon === "あ") {
+                badge.textContent = "あ";
+            } else {
+                // innerHTML は HTML を組み立てます。アイコン名には上で定義した値だけを使います。
+                badge.innerHTML = `<svg class="icon"><use href="#${style.icon}"></use></svg>`;
+            }
+
+            return badge;
+        }
+
+        function renderCategories() {
+            // 以前の行を消してから、現在のリストに合わせて作り直します。
+            categoryList.replaceChildren();
+
+            for (const [name, items] of groups) {
+                const row = createPart("label", "line");
+                const checkbox = document.createElement("input");
+                checkbox.type = "checkbox";
+                checkbox.checked = !state.off.includes(name);
+
+                // チェックが変わったら、この行のカテゴリーだけを更新します。
+                checkbox.onchange = function () {
+                    if (checkbox.checked) {
+                        state.off = state.off.filter(function (offName) {
+                            return offName !== name;
+                        });
+                    } else {
+                        state.off.push(name);
+                    }
+
+                    refreshScreen();
+                    saveState();
+                };
+
+                const checkMark = createPart("span", "check");
+                checkMark.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#ok"></use></svg>';
+
+                const badge = createBadge(name);
+                const title = createPart("span", "name", name);
+                const total = createPart("span", "total", items.length);
+
+                // チェック印は CSS の order 指定で右端に配置しています。
+                row.append(checkbox, checkMark, badge, title, total);
+                categoryList.append(row);
+            }
+        }
+
+        function toggleCategories() {
+            if (state.off.length > 0) {
+                state.off = [];                       // 除外を空にして、全カテゴリーを選択
+            } else {
+                state.off = Array.from(groups.keys()); // 全カテゴリー名を除外リストに入れる
+            }
+
+            renderCategories();
+            refreshScreen();
+            saveState();
+        }
+
+
+        // ============================================================
+        // #J08 編集・確認の小窓を操作する
+        // ============================================================
+        // 最後の引数 onAgree は「承認されたときに実行する関数」です。
+        // 関数を引数にしておくと、同じ確認画面をいろいろな場面で使えます。
+        function askBefore(question, buttonLabel, onAgree) {
+            const agreeButton = document.getElementById("agree");
+
+            document.getElementById("question").textContent = question;
+            agreeButton.textContent = buttonLabel;
+
+            agreeButton.onclick = function () {
+                confirmDialog.close();
+                onAgree();
+            };
+
+            confirmDialog.showModal();
+            document.getElementById("cancel").focus();
+        }
+
+        // 入力するたびに集計します。「保存する」を押すまでは抽選用の groups は変更しません。
+        function updateEditorSummary() {
+            const draft = parseList(listEditor.value);
+            let count = 0;
+
+            for (const items of draft.values()) {
+                count += items.length;
+            }
+
+            const summary = document.getElementById("summary");
+            document.getElementById("save").disabled = count === 0;
+
+            if (count === 0) {
+                summary.textContent = "保存するには、お題を1つ以上入力してください。";
+                return;
+            }
+
+            summary.textContent = draft.size + "カテゴリー・" + count + "件";
+        }
+
+        function openEditor() {
+            listEditor.value = state.raw;
+            updateEditorSummary();
+            editorDialog.showModal();
+            listEditor.scrollTop = 0;
+        }
+
+        function saveEditedList() {
+            const newGroups = parseList(listEditor.value);
+
+            if (newGroups.size === 0) {
+                return;
+            }
+
+            state.raw = listEditor.value;
+            groups = newGroups;
+            currentTopic = null;  // 新しいリストに合わせて、表示を最初に戻します。
+
+            // 編集で消えたカテゴリーは除外リストからも取り除きます。
+            state.off = state.off.filter(function (name) {
+                return groups.has(name);
+            });
+
+            renderCategories();
+            refreshScreen();
+            saveState();
+            editorDialog.close();
+        }
+
+        function closeDialog(dialog) {
+            const hasChanges = listEditor.value !== state.raw;
+
+            if (dialog === editorDialog && hasChanges) {
+                askBefore("保存せずに編集内容を破棄しますか？", "破棄する", function () {
+                    editorDialog.close();
+                });
+            } else {
+                dialog.close();
+            }
+        }
+
+
+        // ============================================================
+        // #J09 紙吹雪。抽選結果には影響しません。
+        // ============================================================
+        function celebrate() {
+            if (motionSetting.matches) {
+                return;
+            }
+
+            const result = document.getElementById("result");
+            const stage = document.getElementById("show");
+            const colors = ["#ffda49", "#ff726b", "#76e5c8", "#ffffff"];
+
+            result.classList.add("win");
+
+            setTimeout(function () {
+                result.classList.remove("win");
+            }, 400);
+
+            for (let i = 0; i < confettiCount; i++) {
+                const piece = createPart("i", "confetti");
+
+                // % は割り算の余りです。偶数と奇数で飛ぶ向きを交互に変えます。
+                let direction = 1;
+
+                if (i % 2 === 0) {
+                    direction = -1;
+                }
+
+                const x = direction * stage.clientWidth * (0.21 + Math.random() * 0.4);
+                const y = -175 + Math.random() * 410;
+
+                piece.style.setProperty("--x", x + "px");
+                piece.style.setProperty("--y", y + "px");
+                piece.style.background = colors[i % colors.length];
+                stage.append(piece);
+
+                // 何度抽選しても紙吹雪がページ内にたまり続けないよう、演出後に消します。
+                setTimeout(function () {
+                    piece.remove();
+                }, 1100);
+            }
+        }
+
+
+        // ============================================================
+        // #J10 画面の操作と関数を結び付け、最初の画面を表示する
+        // ============================================================
+        // onclick に関数名を渡すと、クリックされたときに実行されます。
+        // ここで spin() と書くと、ページを開いた瞬間に実行されてしまいます。
+        spinButton.onclick = spin;
+        document.getElementById("toggleAll").onclick = toggleCategories;
+        document.getElementById("edit").onclick = openEditor;
+        document.getElementById("save").onclick = saveEditedList;
+
+        // 入力するたびに、お題の件数を数え直します。
+        listEditor.oninput = updateEditorSummary;
+
+        document.getElementById("restore").onclick = function () {
+            askBefore(
+                "編集欄を最初のリストに戻しますか？ 「保存する」を押すまで確定しません。",
+                "元に戻す",
+                function () {
+                    listEditor.value = initialList;
+                    listEditor.scrollTop = 0;
+                    updateEditorSummary();
+                }
+            );
+        };
+
+        document.getElementById("cancel").onclick = function () {
+            confirmDialog.close();
+        };
+
+        // data-close が付いたボタンは、自分を囲むいちばん近い小窓を閉じます。
+        for (const button of document.querySelectorAll("[data-close]")) {
+            button.onclick = function () {
+                closeDialog(button.closest("dialog"));
+            };
+        }
+
+        for (const dialog of document.querySelectorAll("dialog")) {
+            // Esc キーでも、編集を破棄する前に確認します。
+            dialog.oncancel = function (event) {
+                event.preventDefault();
+                closeDialog(dialog);
+            };
+
+            // 小窓の外側の暗い部分をクリックしたかどうかを、位置で判定します。
+            dialog.onclick = function (event) {
+                if (event.target !== dialog) {
+                    return;
+                }
+
+                const bounds = dialog.getBoundingClientRect();
+                const outsideX = event.clientX < bounds.left || event.clientX > bounds.right;
+                const outsideY = event.clientY < bounds.top || event.clientY > bounds.bottom;
+
+                if (outsideX || outsideY) {
+                    closeDialog(dialog);
+                }
+            };
+        }
+
+        // 画面を開いたときに 1 度実行します。次の抽選はボタンが押されるまで待ちます。
+        renderCategories();
+        refreshScreen();
+    </script>
+    <!-- ==================== JavaScript ここまで ==================== -->
 </body>
+
 </html>
